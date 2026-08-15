@@ -5,6 +5,7 @@ A production-ready **full-stack security audit logging system** built from scrat
 > Built as a complete learning project covering backend engineering, frontend architecture, containerization, and automated testing.
 
 ---
+live demo link fullstack-security-audit-sg.netlify.app
 
 ## 📚 Table of Contents
 
