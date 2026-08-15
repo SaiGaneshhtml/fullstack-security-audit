@@ -5,7 +5,7 @@ A production-ready **full-stack security audit logging system** built from scrat
 > Built as a complete learning project covering backend engineering, frontend architecture, containerization, and automated testing.
 
 ---
-live demo link fullstack-security-audit-sg.netlify.app
+
 
 ## 📚 Table of Contents
 
@@ -22,7 +22,7 @@ live demo link fullstack-security-audit-sg.netlify.app
 - [Docker Deep Dive](#-docker-deep-dive)
 
 ---
-
+> Live demo: [fullstack-security-audit-sg.netlify.app](https://fullstack-security-audit-sg.netlify.app/)
 ## 🏗️ What Was Built
 
 This project is a **Security Audit Dashboard** — a system that records and displays every significant security event in your application (logins, failures, registrations, user changes). Admins can log in and monitor all events in real time.
