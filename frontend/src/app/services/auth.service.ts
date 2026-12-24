@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, BehaviorSubject } from 'rxjs';
 import { tap } from 'rxjs/operators';
+import { apiBase } from '../core/api';
 
 export interface User {
   id: string;
@@ -23,14 +24,17 @@ export interface AuthResponse {
   providedIn: 'root'
 })
 export class AuthService {
-  private apiUrl = 'http://localhost:3000/v1/auth';
+  private readonly apiUrl = `${apiBase()}/auth`;
+  /** False on a hosted copy without a server. Then only the demo works. */
+  readonly hasServer = apiBase() !== null;
+  private demo = false;
   private currentUserSubject = new BehaviorSubject<User | null>(null);
   public currentUser$ = this.currentUserSubject.asObservable();
 
   constructor(private http: HttpClient) {
     const savedUser = localStorage.getItem('user');
     if (savedUser) {
-      this.currentUserSubject.next(JSON.parse(savedUser));
+      try { this.currentUserSubject.next(JSON.parse(savedUser)); } catch { this.clearSession(); }
     }
   }
 
@@ -40,6 +44,14 @@ export class AuthService {
 
   public get token(): string | null {
     return localStorage.getItem('accessToken');
+  }
+
+  get isDemo(): boolean { return this.demo; }
+
+  /** Look around with sample data. Nothing is sent or stored. */
+  startDemo(): void {
+    this.demo = true;
+    this.currentUserSubject.next({ id: 'demo', name: 'Demo visitor', email: 'demo@example.com', role: 'admin', isEmailVerified: true });
   }
 
   register(name: string, email: string, password: string): Observable<AuthResponse> {
@@ -55,6 +67,11 @@ export class AuthService {
   }
 
   logout(): void {
+    if (this.demo) {
+      this.demo = false;
+      this.currentUserSubject.next(null);
+      return;
+    }
     const refreshToken = localStorage.getItem('refreshToken');
     if (refreshToken) {
       this.http.post(`${this.apiUrl}/logout`, { refreshToken }).subscribe({

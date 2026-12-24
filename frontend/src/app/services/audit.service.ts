@@ -1,6 +1,9 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, defer, of } from 'rxjs';
+import { apiBase } from '../core/api';
+import { DemoLog } from '../core/demo';
+import { AuthService } from './auth.service';
 
 export interface AuditLog {
   id: string;
@@ -13,7 +16,7 @@ export interface AuditLog {
   ipAddress?: string;
   userAgent?: string;
   status: 'SUCCESS' | 'FAILED';
-  details?: any;
+  details?: { email?: string; error?: string; [key: string]: unknown } | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -26,22 +29,30 @@ export interface PaginatedResult<T> {
   totalResults: number;
 }
 
+export interface LogQuery {
+  action?: string;
+  status?: 'SUCCESS' | 'FAILED';
+  user?: string;
+  sortBy?: string;
+  limit?: number;
+  page?: number;
+}
+
 @Injectable({
   providedIn: 'root'
 })
 export class AuditService {
-  private apiUrl = 'http://localhost:3000/v1/audit-logs';
+  private readonly http = inject(HttpClient);
+  private readonly auth = inject(AuthService);
+  private readonly apiUrl = `${apiBase()}/audit-logs`;
+  private demo: DemoLog | null = null;
 
-  constructor(private http: HttpClient) {}
+  /** In the demo, time moves on: one more visitor arrives. With a real server there is nothing to do. */
+  advance(): void { if (this.auth.isDemo) this.demo?.tick(); }
 
-  getLogs(params: {
-    action?: string;
-    status?: 'SUCCESS' | 'FAILED';
-    user?: string;
-    sortBy?: string;
-    limit?: number;
-    page?: number;
-  }): Observable<PaginatedResult<AuditLog>> {
+  getLogs(params: LogQuery): Observable<PaginatedResult<AuditLog>> {
+    if (this.auth.isDemo) return defer(() => of((this.demo ??= new DemoLog()).query(params)));
+
     let httpParams = new HttpParams();
     if (params.action) httpParams = httpParams.set('action', params.action);
     if (params.status) httpParams = httpParams.set('status', params.status);

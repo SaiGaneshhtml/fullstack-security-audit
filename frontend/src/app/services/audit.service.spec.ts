@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { AuditService } from './audit.service';
+import { AuthService } from './auth.service';
 
 describe('AuditService', () => {
   let service: AuditService;
@@ -125,6 +126,15 @@ describe('AuditService', () => {
     expect(req.request.params.has('user')).toBeFalse();
     expect(req.request.params.has('sortBy')).toBeFalse();
     req.flush(mockResponse);
+  });
+
+  it('answers from sample data in the demo, without the network', () => {
+    TestBed.inject(AuthService).startDemo();
+    let total = 0;
+    service.getLogs({}).subscribe(r => { total = r.totalResults; });
+    expect(total).toBeGreaterThan(0);
+    service.advance();
+    service.getLogs({}).subscribe(r => expect(r.totalResults).toBe(total + 1));
   });
 
   it('should return correct PaginatedResult structure', () => {

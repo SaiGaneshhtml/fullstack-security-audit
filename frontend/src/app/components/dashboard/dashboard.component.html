@@ -1,199 +1,101 @@
-<div class="dashboard-wrapper">
-  <!-- Navbar -->
-  <nav class="navbar glass-card">
-    <div class="nav-left">
-      <span class="nav-logo">🛡️ SECURITY AUDIT ENGINE</span>
-    </div>
-    <div class="nav-right" *ngIf="currentUser">
-      <span class="operator-badge">
-        <span class="pulse-indicator"></span>
-        {{ currentUser.name }} ({{ currentUser.role }})
-      </span>
-      <button class="btn btn-secondary btn-sm" (click)="logout()">Lock Console 🔒</button>
-    </div>
-  </nav>
+<header class="top">
+  <p class="brand"><img src="favicon.svg" alt="" width="30" height="30" /> Front Desk</p>
+  <p class="live"><i></i>{{ auth.isDemo ? 'Sample data' : 'Live' }}</p>
+  <span class="name">{{ user?.name }}</span>
+  <button type="button" class="btn" (click)="logout()">{{ auth.isDemo ? 'Leave demo' : 'Sign out' }}</button>
+</header>
 
-  <!-- Content Container -->
-  <div class="dashboard-content">
-    
-    <!-- Stats Cards Grid -->
-    <div class="stats-grid">
-      <div class="stats-card glass-card border-accent">
-        <div class="stats-icon text-accent">📊</div>
-        <div class="stats-info">
-          <h3>Total Audited Events</h3>
-          <p class="stats-value">{{ totalEventsCount }}</p>
-        </div>
-      </div>
+<main>
+  @if (problem() === 'forbidden') {
+    <section class="card message"><h1>Your account can't open the logbook</h1><p>You signed in, and that was written down. Reading the log needs an admin account.</p></section>
+  } @else {
+    @if (problem() === 'offline') { <p class="notice" role="alert">Can't reach the server. Showing the last numbers and trying again.</p> }
 
-      <div class="stats-card glass-card border-success">
-        <div class="stats-icon text-success">🟢</div>
-        <div class="stats-info">
-          <h3>Successful Operations</h3>
-          <p class="stats-value text-success">{{ successEventsCount }}</p>
-        </div>
+    <section class="scene">
+      <app-gate [events]="recent()" />
+      <div class="card summary">
+        <h1>{{ today().length }} {{ today().length === 1 ? 'knock' : 'knocks' }} on the door today</h1>
+        <dl>
+          <div><dt>Allowed</dt><dd>{{ today().length - stopped().length }}</dd></div>
+          <div class="no"><dt>Stopped</dt><dd>{{ stopped().length }}</dd></div>
+        </dl>
+        @if (suspects()[0]; as s) {
+          <p class="alert"><b>Someone is guessing passwords.</b> {{ s.tries }} wrong tries from {{ s.ip }} on {{ s.targets }} {{ s.targets === 1 ? 'account' : 'accounts' }}, last at {{ s.to | date: 'shortTime' }}.</p>
+        } @else { <p class="calm"><b>All quiet.</b> Nobody is guessing passwords.</p> }
       </div>
+    </section>
 
-      <div class="stats-card glass-card border-danger">
-        <div class="stats-icon text-danger">🔴</div>
-        <div class="stats-info">
-          <h3>Failed Operations</h3>
-          <p class="stats-value text-danger">{{ failedEventsCount }}</p>
-        </div>
-      </div>
-
-      <div class="stats-card glass-card border-warning">
-        <div class="stats-icon text-warning">🚨</div>
-        <div class="stats-info">
-          <h3>Failed Logins Alert</h3>
-          <p class="stats-value text-warning">{{ failedLoginsCount }}</p>
-        </div>
-      </div>
+    <h2 class="gap">The last 24 hours</h2>
+    @if (capped()) { <p class="muted small">Busy day: the charts use the newest {{ recent().length }} events.</p> }
+    <div class="board">
+      <app-chart-card class="w7" title="When people came" note="Every hour. Red means the door stayed shut." [table]="tables().hours">
+        <app-bars [rows]="hours()" [series]="gates" [stacked]="true" [every]="4" name="Events by hour" [height]="13" />
+      </app-chart-card>
+      <app-chart-card class="w5" title="What happened" note="Everything written in the log, by type." [table]="tables().what">
+        <app-donut [slices]="what()" label="events" name="Events by type" />
+      </app-chart-card>
+      <app-chart-card class="w5" title="What they came with" note="The device or tool behind each visit." [table]="tables().tools">
+        <app-donut [slices]="tools()" [pie]="true" name="Devices" />
+      </app-chart-card>
+      <app-chart-card class="w7" title="Who was stopped most" note="Addresses with the most refused tries." [table]="tables().where">
+        @if (where().length) { <app-ranks [items]="where()" /> } @else { <p class="muted">Nobody was stopped.</p> }
+      </app-chart-card>
     </div>
 
-    <!-- Filters and Table Card -->
-    <div class="main-card glass-card">
-      <div class="card-header">
-        <h2>System Activity Logs</h2>
-        <button class="btn btn-secondary btn-sm" (click)="loadLogs(); loadStats()" [disabled]="loading">
-          🔄 Refresh
-        </button>
-      </div>
-
-      <!-- Filters Toolbar -->
-      <div class="toolbar">
-        <div class="filter-group">
-          <label for="action-filter">Filter by Action</label>
-          <select id="action-filter" [(ngModel)]="selectedAction" (change)="onFilterChange()">
-            <option *ngFor="let opt of actionOptions" [value]="opt.value">{{ opt.label }}</option>
-          </select>
+    <div class="book-head gap">
+      <h2>The logbook</h2>
+      <div class="filters">
+        <div class="tabs" role="group" aria-label="Result">
+          <button type="button" [attr.aria-pressed]="status() === ''" (click)="filter({ status: '' })">All</button>
+          <button type="button" [attr.aria-pressed]="status() === 'SUCCESS'" (click)="filter({ status: 'SUCCESS' })">Allowed</button>
+          <button type="button" [attr.aria-pressed]="status() === 'FAILED'" (click)="filter({ status: 'FAILED' })">Stopped</button>
         </div>
-
-        <div class="filter-group">
-          <label for="status-filter">Status</label>
-          <select id="status-filter" [(ngModel)]="selectedStatus" (change)="onFilterChange()">
-            <option value="">All Statuses</option>
-            <option value="SUCCESS">SUCCESS</option>
-            <option value="FAILED">FAILED</option>
-          </select>
-        </div>
-
-        <div class="filter-group">
-          <label for="sort-filter">Sort Order</label>
-          <select id="sort-filter" [(ngModel)]="sortBy" (change)="onFilterChange()">
-            <option value="createdAt:desc">Newest First</option>
-            <option value="createdAt:asc">Oldest First</option>
-            <option value="action:asc">Action (A-Z)</option>
-            <option value="action:desc">Action (Z-A)</option>
-          </select>
-        </div>
-      </div>
-
-      <!-- Logs Table -->
-      <div class="table-container">
-        <div class="loading-overlay" *ngIf="loading">
-          <span class="spinner"></span>
-          <p>Querying security records...</p>
-        </div>
-
-        <table class="logs-table" *ngIf="!loading && logs.length > 0">
-          <thead>
-            <tr>
-              <th>Timestamp</th>
-              <th>Action</th>
-              <th>Operator</th>
-              <th>IP Address</th>
-              <th>Status</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let log of logs">
-              <td class="timestamp-col">{{ formatDate(log.createdAt) }}</td>
-              <td>
-                <span class="action-name">{{ log.action }}</span>
-              </td>
-              <td>
-                <div class="operator-info">
-                  <span class="name">{{ log.user ? log.user.name : 'System/Guest' }}</span>
-                  <span class="email" *ngIf="log.user">{{ log.user.email }}</span>
-                </div>
-              </td>
-              <td class="code-font">{{ log.ipAddress || 'Unknown' }}</td>
-              <td>
-                <span class="badge" [ngClass]="{
-                  'badge-success': log.status === 'SUCCESS',
-                  'badge-danger': log.status === 'FAILED'
-                }">{{ log.status }}</span>
-              </td>
-              <td>
-                <button class="btn btn-secondary btn-xs" (click)="viewDetails(log)">Inspect</button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-
-        <!-- Empty State -->
-        <div class="empty-state" *ngIf="!loading && logs.length === 0">
-          <div class="empty-icon">🛡️</div>
-          <h3>No audit logs match these filter criteria</h3>
-          <p>Change your selections or trigger new API events on the server.</p>
-        </div>
-      </div>
-
-      <!-- Pagination -->
-      <div class="card-footer" *ngIf="logs.length > 0">
-        <div class="page-info">
-          Showing logs {{ (page - 1) * limit + 1 }} to {{ page * limit > totalResults ? totalResults : page * limit }} of {{ totalResults }}
-        </div>
-        <div class="pagination-controls">
-          <button class="btn btn-secondary btn-xs" (click)="changePage(page - 1)" [disabled]="page === 1">◀ Prev</button>
-          <span class="page-number">Page {{ page }} of {{ totalPages }}</span>
-          <button class="btn btn-secondary btn-xs" (click)="changePage(page + 1)" [disabled]="page === totalPages">Next ▶</button>
-        </div>
+        <label class="sr-only" for="kind">Type of event</label>
+        <select id="kind" class="input" (change)="filter({ action: $any($event.target).value })">
+          <option value="">Every type</option>
+          @for (k of kinds; track k.value) { <option [value]="k.value">{{ k.label }}</option> }
+        </select>
+        <label class="sr-only" for="sort">Order</label>
+        <select id="sort" class="input" (change)="filter({ sortBy: $any($event.target).value })">
+          <option value="createdAt:desc">Newest first</option><option value="createdAt:asc">Oldest first</option><option value="action:asc">By type</option>
+        </select>
       </div>
     </div>
-  </div>
+    @if (table(); as t) {
+      <ul class="card book">
+        @for (log of t.results; track log.id) {
+          <li><button type="button" (click)="show(log)">
+            <span class="mark" [class.no]="log.status === 'FAILED'"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="log.status === 'FAILED' ? 'M4 4l8 8M12 4l-8 8' : 'M3 8.5l3.2 3L13 4.5'" /></svg></span>
+            <span class="what"><b>{{ sentence(log) }}</b><span class="muted small">{{ log.status === 'FAILED' ? 'Stopped' : 'Allowed' }}, {{ device(log.userAgent) }}</span></span>
+            <span class="from">{{ place(log) }}</span>
+            <time [attr.datetime]="log.createdAt">{{ log.createdAt | date: 'd MMM, h:mm:ss a' }}</time>
+          </button></li>
+        } @empty { <li class="none">Nothing in the log matches. Try another filter.</li> }
+      </ul>
+      <nav class="pages" aria-label="Pages">
+        <button type="button" class="btn" (click)="turn(page() - 1)" [disabled]="page() === 1">Newer</button>
+        <span>Page {{ t.page }} of {{ t.totalPages }}, {{ t.totalResults }} events</span>
+        <button type="button" class="btn" (click)="turn(page() + 1)" [disabled]="page() >= t.totalPages">Older</button>
+      </nav>
+    } @else { <p class="card message" role="status">Opening the logbook</p> }
+  }
+</main>
+<footer>Built by <a href="https://saiganesh-dinavahi.netlify.app">Sai Ganesh Dinavahi</a>. <a href="https://github.com/SaiGaneshhtml/fullstack-security-audit">Source on GitHub</a></footer>
 
-  <!-- Detail Inspection Modal -->
-  <div class="modal-backdrop" *ngIf="selectedLog">
-    <div class="modal glass-card">
-      <div class="modal-header">
-        <h3>Audit Log Inspection</h3>
-        <button class="close-btn" (click)="closeModal()">✖</button>
-      </div>
-      <div class="modal-body">
-        <div class="meta-row">
-          <strong>Event ID:</strong> <span class="code-font">{{ selectedLog.id }}</span>
-        </div>
-        <div class="meta-row">
-          <strong>Timestamp:</strong> <span>{{ formatDate(selectedLog.createdAt) }}</span>
-        </div>
-        <div class="meta-row">
-          <strong>Action Type:</strong> <span class="action-name">{{ selectedLog.action }}</span>
-        </div>
-        <div class="meta-row">
-          <strong>Status:</strong>
-          <span class="badge" [ngClass]="{
-            'badge-success': selectedLog.status === 'SUCCESS',
-            'badge-danger': selectedLog.status === 'FAILED'
-          }">{{ selectedLog.status }}</span>
-        </div>
-        <div class="meta-row">
-          <strong>IP Address:</strong> <span class="code-font">{{ selectedLog.ipAddress || 'N/A' }}</span>
-        </div>
-        <div class="meta-row">
-          <strong>User Agent:</strong> <span class="ua-text">{{ selectedLog.userAgent || 'N/A' }}</span>
-        </div>
-
-        <div class="details-section">
-          <strong>Security Metadata (JSON):</strong>
-          <pre class="json-code">{{ getJsonDetails(selectedLog.details) }}</pre>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button class="btn btn-secondary" (click)="closeModal()">Close Inspection</button>
-      </div>
+<dialog #details aria-labelledby="entry" (click)="$event.target === details && close()" (close)="open.set(null)">
+  @if (open(); as log) {
+    <div class="entry">
+      <h2 id="entry">{{ sentence(log) }}</h2>
+      <dl>
+        <div><dt>Result</dt><dd>{{ log.status === 'FAILED' ? 'Stopped' : 'Allowed' }}</dd></div>
+        <div><dt>Time</dt><dd>{{ log.createdAt | date: 'medium' }}</dd></div>
+        <div><dt>Address</dt><dd>{{ place(log) }}</dd></div>
+        <div><dt>Device</dt><dd>{{ log.userAgent || 'Unknown' }}</dd></div>
+        @if (log.details?.error) { <div><dt>Reason</dt><dd>{{ log.details?.error }}</dd></div> }
+        <div><dt>Event code</dt><dd>{{ log.action }}</dd></div>
+      </dl>
+      <details><summary>Raw record</summary><pre>{{ log | json }}</pre></details>
+      <button type="button" class="btn btn-primary" (click)="close()">Close</button>
     </div>
-  </div>
-</div>
+  }
+</dialog>

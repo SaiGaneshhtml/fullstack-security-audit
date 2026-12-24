@@ -1,115 +1,74 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { NEVER, of, throwError } from 'rxjs';
-import { LoginComponent } from './login.component';
+import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import { Subject, of, throwError } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
-import { Router } from '@angular/router';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideHttpClient } from '@angular/common/http';
-import { provideRouter } from '@angular/router';
+import { LoginComponent } from './login.component';
+
+function setup(hasServer = true) {
+  const auth = { hasServer, login: jasmine.createSpy('login').and.returnValue(of({})), startDemo: jasmine.createSpy('startDemo') };
+  TestBed.configureTestingModule({ imports: [LoginComponent], providers: [provideRouter([]), { provide: AuthService, useValue: auth }] });
+  const go = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+  const f = TestBed.createComponent(LoginComponent);
+  f.detectChanges();
+  return { f, c: f.componentInstance, el: f.nativeElement as HTMLElement, auth, go };
+}
 
 describe('LoginComponent', () => {
-  let component: LoginComponent;
-  let fixture: ComponentFixture<LoginComponent>;
-  let authServiceSpy: jasmine.SpyObj<AuthService>;
-  let router: Router;
-
-  const mockAuthResponse = {
-    user: { id: '1', name: 'Admin', email: 'admin@example.com', role: 'admin', isEmailVerified: true },
-    tokens: {
-      access: { token: 'access-token', expires: '2099-01-01' },
-      refresh: { token: 'refresh-token', expires: '2099-01-01' }
-    }
-  };
-
-  beforeEach(async () => {
-    authServiceSpy = jasmine.createSpyObj('AuthService', ['login'], {
-      currentUserValue: null
-    });
-
-    await TestBed.configureTestingModule({
-      imports: [LoginComponent],
-      providers: [
-        provideHttpClient(),
-        provideHttpClientTesting(),
-        provideRouter([]),
-        { provide: AuthService, useValue: authServiceSpy }
-      ]
-    }).compileComponents();
-
-    router = TestBed.inject(Router);
-    spyOn(router, 'navigate').and.returnValue(Promise.resolve(true));
-
-    fixture = TestBed.createComponent(LoginComponent);
-    component = fixture.componentInstance;
-    fixture.detectChanges();
+  it('opens the demo without a server', () => {
+    const { el, auth, go } = setup();
+    el.querySelector<HTMLButtonElement>('.btn-primary')!.click();
+    expect(auth.startDemo).toHaveBeenCalled();
+    expect(go).toHaveBeenCalledWith(['/dashboard']);
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  it('hides the form and says why when there is no server', () => {
+    const { el } = setup(false);
+    expect(el.querySelector('form')).toBeNull();
+    expect(el.textContent).toContain('sample data');
   });
 
-  it('should initialize with empty fields and no error', () => {
-    expect(component.email).toBe('');
-    expect(component.password).toBe('');
-    expect(component.error).toBe('');
-    expect(component.loading).toBeFalse();
+  it('asks for both boxes', () => {
+    const { c, auth } = setup();
+    c.onSubmit();
+    expect(c.error()).toBe('Type your email and password.');
+    expect(auth.login).not.toHaveBeenCalled();
   });
 
-  it('should show error when submitting with empty fields', () => {
-    component.email = '';
-    component.password = '';
-    component.onSubmit();
-    expect(component.error).toBe('Please fill in all fields');
-    expect(authServiceSpy.login).not.toHaveBeenCalled();
+  it('sends the details and opens the logbook', () => {
+    const { c, auth, go } = setup();
+    c.email = 'a@example.com'; c.password = 'Password1';
+    c.onSubmit();
+    expect(auth.login).toHaveBeenCalledWith('a@example.com', 'Password1');
+    expect(go).toHaveBeenCalledWith(['/dashboard']);
+    expect(c.loading()).toBeFalse();
   });
 
-  it('should show error when email is missing', () => {
-    component.email = '';
-    component.password = 'Password1';
-    component.onSubmit();
-    expect(component.error).toBe('Please fill in all fields');
+  it('locks the form while it waits', () => {
+    const { f, c, el, auth } = setup();
+    auth.login.and.returnValue(new Subject());
+    c.email = 'a@example.com'; c.password = 'Password1';
+    c.onSubmit();
+    f.detectChanges();
+    expect(el.querySelector<HTMLButtonElement>('form button')!.disabled).toBeTrue();
   });
 
-  it('should show error when password is missing', () => {
-    component.email = 'admin@example.com';
-    component.password = '';
-    component.onSubmit();
-    expect(component.error).toBe('Please fill in all fields');
+  it('shows the reason from the server', () => {
+    const { f, c, el, auth } = setup();
+    auth.login.and.returnValue(throwError(() => ({ status: 400, error: { message: 'Because' } })));
+    c.email = 'a@example.com'; c.password = 'Password1';
+    c.onSubmit();
+    f.detectChanges();
+    expect(el.querySelector('[role=alert]')?.textContent).toBe('Because');
   });
 
-  it('should call authService.login and navigate to dashboard on success', () => {
-    authServiceSpy.login.and.returnValue(of(mockAuthResponse));
-    component.email = 'admin@example.com';
-    component.password = 'Password1';
-    component.onSubmit();
-    expect(authServiceSpy.login).toHaveBeenCalledWith('admin@example.com', 'Password1');
-    expect(component.loading).toBeFalse();
-    expect(router.navigate).toHaveBeenCalledWith(['/dashboard']);
-  });
-
-  it('should set error message on login failure', () => {
-    const errorResponse = { error: { message: 'Invalid credentials' } };
-    authServiceSpy.login.and.returnValue(throwError(() => errorResponse));
-    component.email = 'wrong@example.com';
-    component.password = 'WrongPass';
-    component.onSubmit();
-    expect(component.error).toBe('Invalid credentials');
-    expect(component.loading).toBeFalse();
-  });
-
-  it('should set fallback error message when error has no message', () => {
-    authServiceSpy.login.and.returnValue(throwError(() => ({})));
-    component.email = 'admin@example.com';
-    component.password = 'SomePass';
-    component.onSubmit();
-    expect(component.error).toBe('Login failed. Please check your credentials.');
-  });
-
-  it('should set loading to true during login call', () => {
-    authServiceSpy.login.and.returnValue(NEVER);
-    component.email = 'admin@example.com';
-    component.password = 'Password1';
-    component.onSubmit();
-    expect(component.loading).toBeTrue();
+  it('has its own words when the server gives none, or is not there', () => {
+    const { c, auth } = setup();
+    c.email = 'a@example.com'; c.password = 'Password1';
+    auth.login.and.returnValue(throwError(() => ({ status: 500 })));
+    c.onSubmit();
+    expect(c.error()).toContain('That did not work');
+    auth.login.and.returnValue(throwError(() => ({ status: 0 })));
+    c.onSubmit();
+    expect(c.error()).toContain("Can't reach the server");
   });
 });

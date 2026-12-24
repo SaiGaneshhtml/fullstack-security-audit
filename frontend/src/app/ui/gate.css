@@ -1,0 +1,24 @@
+:host { display: block; container-type: size; position: relative; overflow: hidden; border-radius: inherit; }
+.wall { position: absolute; inset: 0; background: var(--wall); transition: background-color 1s; }
+.floor { position: absolute; inset: auto 0 0; height: 18%; background: var(--floor); }
+.window { position: absolute; left: 7%; top: 14%; width: 15%; max-width: 8rem; aspect-ratio: 1; border-radius: 50% 50% 14px 14px; background: linear-gradient(var(--sky), var(--sky-2)); border: 8px solid var(--frame); overflow: hidden; }
+.window i { position: absolute; left: 50%; top: 24%; width: 38%; aspect-ratio: 1; border-radius: 50%; background: #ffd23f; } .window .moon { background: #eef1ff; }
+.window::after { content: ''; position: absolute; inset: 0 calc(50% - 3px); background: var(--frame); }
+.plant { position: absolute; right: 4%; bottom: 14%; width: 3.5rem; height: 6rem; background: radial-gradient(circle at 50% 22%, var(--leaf) 0 1.5rem, transparent 1.56rem), radial-gradient(circle at 24% 44%, var(--leaf-2) 0 1.05rem, transparent 1.11rem), radial-gradient(circle at 76% 42%, var(--leaf-2) 0 1.05rem, transparent 1.11rem), linear-gradient(var(--no), var(--no)) 50% 100% / 2.25rem 1.75rem no-repeat; }
+.sign { position: absolute; z-index: 1; left: 50%; top: 9%; translate: -50%; display: grid; min-width: min(17rem, 60%); padding: .625rem 1.25rem .75rem; border-radius: 18px; background: var(--surface); color: var(--ink); text-align: center; line-height: 1.25; transition: background-color 250ms, color 250ms; }
+.sign b { font-size: 1.375rem; font-weight: 700; } .sign span { font-size: .9375rem; overflow-wrap: anywhere; }
+.sign.yes { background: #c8f7d4; color: #0d3b24; } .sign.no { background: #ffd9d4; color: #6d100b; }
+.post { position: absolute; left: 50%; bottom: 16%; width: 1.5rem; height: 40%; border-radius: 10px 10px 0 0; background: var(--frame); }
+.lamp { position: absolute; left: 50%; top: -1.125rem; width: 1.75rem; height: 1.75rem; translate: -50%; border-radius: 50%; background: #ffd23f; border: 5px solid var(--frame); }
+.lamp.yes { background: #2fd272; } .lamp.no { background: #ff5a4f; }
+.arm { position: absolute; left: .25rem; top: 1.5rem; width: clamp(6rem, 24cqw, 15rem); height: clamp(.75rem, 3cqh, 1.375rem); border-radius: 99px; background: repeating-linear-gradient(115deg, #fff 0 1rem, #ff5a4f 1rem 2rem); transform-origin: .5rem 50%; rotate: 0deg; transition: rotate 450ms var(--ease); }
+.arm.up { rotate: -72deg; }
+.person { position: absolute; bottom: 8%; --h: clamp(6rem, 46cqh, 19rem); height: var(--h); width: calc(var(--h) * .55); margin-left: calc(var(--h) * -.275); overflow: visible; animation: 6.2s linear both; }
+.person.ok { animation-name: enter; } .person.no { animation-name: refuse; } .person.leaving { animation-name: exit; }
+.legs path { stroke: #2b2440; stroke-width: 9; stroke-linecap: round; transform-origin: 30px 78px; animation: step 340ms ease-in-out infinite alternate; } .legs path:last-child { animation-direction: alternate-reverse; }
+.smile { fill: none; stroke: #2b2440; stroke-width: 2.5; stroke-linecap: round; }
+@keyframes step { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
+@keyframes enter { 0% { left: -6%; } 29%, 40% { left: 43%; } 100% { left: 108%; } }
+@keyframes exit { 0% { left: 108%; transform: scaleX(-1); } 29%, 40% { left: 62%; } 100% { left: -6%; transform: scaleX(-1); } }
+@keyframes refuse { 0% { left: -6%; transform: none; } 29% { left: 43%; transform: none; } 32% { left: 42%; transform: rotate(-9deg); } 35% { left: 42%; transform: rotate(7deg); } 38% { left: 42%; transform: none; } 47% { left: 42%; transform: none; } 48% { left: 42%; transform: scaleX(-1); } 100% { left: -6%; transform: scaleX(-1); } }
+@media (max-width: 40rem) { .sign b { font-size: 1.125rem; } .sign span { font-size: .8125rem; } .plant { display: none; } }

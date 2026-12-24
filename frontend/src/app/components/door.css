@@ -1,0 +1,15 @@
+:host { display: grid; min-height: 100svh; grid-template-columns: minmax(0, 1fr); grid-template-rows: 16rem auto; }
+app-gate { height: 100%; }
+.side { display: grid; align-content: center; justify-items: center; padding: 2rem var(--space); }
+.box { width: 100%; max-width: 25rem; display: grid; gap: 1.25rem; }
+.brand { display: flex; align-items: center; gap: .5rem; font-weight: 700; font-size: 1.125rem; }
+h1 { font-size: 2.5rem; }
+.lead { font-size: 1.125rem; color: var(--ink-2); }
+.wide { width: 100%; min-height: 3.25rem; font-size: 1.0625rem; }
+form { display: grid; gap: 1rem; }
+label { display: grid; gap: .3125rem; font-weight: 700; }
+.or { display: flex; align-items: center; gap: .75rem; color: var(--ink-2); font-size: .9375rem; } .or::before, .or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.error { padding: .75rem 1rem; border-radius: 14px; background: var(--no-soft); color: var(--no-ink); }
+.foot { font-size: .9375rem; color: var(--ink-2); }
+@media (min-width: 60rem) { :host { grid-template: 100svh / minmax(0, 1.35fr) minmax(24rem, 1fr); } }
+@media (min-width: 60rem) and (max-height: 45rem) { .box { gap: .875rem; } h1 { font-size: 2.125rem; } .side { padding-block: 1rem; } form { gap: .75rem; } }

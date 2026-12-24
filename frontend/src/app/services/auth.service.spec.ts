@@ -128,6 +128,24 @@ describe('AuthService', () => {
     });
   });
 
+  describe('demo', () => {
+    it('signs in a demo visitor without the network or storage', () => {
+      service.startDemo();
+      expect(service.isDemo).toBeTrue();
+      expect(service.currentUserValue?.name).toBe('Demo visitor');
+      expect(localStorage.getItem('user')).toBeNull();
+      service.logout();
+      expect(service.isDemo).toBeFalse();
+      expect(service.currentUserValue).toBeNull();
+    });
+  });
+
+  it('survives a broken saved session', () => {
+    localStorage.setItem('user', '{broken');
+    expect(new AuthService(TestBed.inject(HttpClient)).currentUserValue).toBeNull();
+    expect(localStorage.getItem('user')).toBeNull();
+  });
+
   describe('currentUser$', () => {
     it('should emit user changes via currentUser$ observable', (done) => {
       service.login('admin@example.com', 'Password1').subscribe();
