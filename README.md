@@ -2,6 +2,8 @@
 
 Every sign-in to an app is a knock on the door. This project writes each one down and shows who got in, who was turned away, and who is guessing passwords.
 
+<a href="https://fullstack-security-audit-sg.netlify.app/"><img src="docs/open-demo.svg" alt="Open live demo" height="52"></a>
+
 **Live demo: [fullstack-security-audit-sg.netlify.app](https://fullstack-security-audit-sg.netlify.app/)** (sample data, no sign-up)
 
 ![A visitor walks to the gate, with today's numbers beside it](docs/screenshots/dashboard.png)
